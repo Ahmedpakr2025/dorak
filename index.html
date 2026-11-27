@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دورك — متابعة الجمعية</title>
+  <style>
+    :root {
+      --primary: #0B6E4F;
+      --primary-dark: #084C37;
+      --accent: #D97706;
+      --bg: #F4F7F6;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 36px; }
+    .topbar {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 18px 16px 22px; border-radius: 0 0 22px 22px;
+    }
+    .topbar-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .title { margin: 0; font-size: 20px; font-weight: 800; }
+    .sub { font-size: 12.5px; opacity: 0.88; margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.18); color: #fff;
+    }
+    .container { max-width: 680px; margin: 14px auto 0; padding: 0 14px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 15px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 12px;
+    }
+    .entry-box { text-align: center; padding: 26px 18px; }
+    input[type="text"] {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #D1D5DB;
+      border-radius: 12px; font-size: 15px; outline: none; background: #fff;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+    .btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 12px;
+      padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%;
+    }
+    .btn-outline {
+      background: #fff; color: var(--primary); border: 1.5px solid var(--primary);
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .metric {
+      background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .metric .lbl { font-size: 11.5px; color: var(--muted); }
+    .metric .val { font-size: 15px; font-weight: 800; margin-top: 4px; }
+    .green { color: #15803D; }
+    .orange { color: #B45309; }
+    .red { color: #B91C1C; }
+    .progress-wrap { background: #E5E7EB; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .progress-bar { background: var(--primary); height: 100%; width: 0%; transition: width .3s ease; }
+    .month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .icon-btn {
+      border: 1px solid #D1D5DB; background: #fff; border-radius: 10px;
+      padding: 6px 12px; font-weight: 700; cursor: pointer; color: var(--text);
+    }
+    .icon-btn:disabled { opacity: 0.4; cursor: default; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab {
+      flex: 1; padding: 10px; border-radius: 12px; border: 1px solid #D1D5DB;
+      background: #fff; font-weight: 700; cursor: pointer; font-size: 13.5px;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid #D1D5DB;
+      background: #fff; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: #E6F4EA; border-color: var(--primary); color: var(--primary); font-weight: 700; }
+    .member-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 0; border-bottom: 1px solid #F3F4F6;
+    }
+    .member-row:last-child { border-bottom: none; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-paid { background: #DCFCE7; color: #15803D; }
+    .pill-partial { background: #FEF3C7; color: #B45309; }
+    .pill-late { background: #FEE2E2; color: #B91C1C; }
+    .hidden { display: none; }
+    .due-banner {
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      margin-bottom: 12px; border: 1px solid #E5E7EB; background: #FFFBEB; color: #92400E;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <h1 class="title" id="hdrTitle">دورك — متابعة الجمعية</h1>
+        <div class="sub" id="hdrSub">متابعة شفافة للأدوار وموقف التحصيل</div>
+      </div>
+      <span class="badge" id="modeBadge">جاهز</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="codeEntryCard" class="card entry-box">
+      <h3 style="margin-top:0">أدخل كود الجمعية للمتابعة</h3>
+      <p style="color:var(--muted);font-size:13px">أدخل الكود الذي أرسله مدير الجمعية (مثال: DRK-7K9M-2P4X)</p>
+      <input type="text" id="codeInput" dir="ltr" placeholder="DRK-XXXX-XXXX" style="text-align:center;margin-bottom:12px" />
+      <button class="btn" onclick="loadByInput()">عرض موقف الجمعية</button>
+      <div id="entryError" class="red" style="margin-top:10px;font-size:13px"></div>
+    </div>
+
+    <div id="loadingCard" class="card entry-box hidden">جاري تحميل بيانات الجمعية...</div>
+
+    <div id="appView" class="hidden">
+      <div class="card month-bar">
+        <button class="icon-btn" id="prevMonthBtn" onclick="changeMonth(-1)">السابق</button>
+        <div style="text-align:center">
+          <div style="font-weight:800;font-size:15px" id="monthTitle"></div>
+          <div style="font-size:12px;color:var(--muted)" id="monthLabel"></div>
+        </div>
+        <button class="icon-btn" id="nextMonthBtn" onclick="changeMonth(1)">التالي</button>
+      </div>
+
+      <div id="dueBanner" class="due-banner"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:800">الموقف المالي للشهر</span>
+          <span id="pctLabel" style="font-weight:800;color:var(--primary)">0%</span>
+        </div>
+        <div class="summary-grid">
+          <div class="metric"><div class="lbl">إجمالي القبض</div><div class="val" id="poolVal">0</div></div>
+          <div class="metric"><div class="lbl">المحصّل</div><div class="val green" id="collVal">0</div></div>
+          <div class="metric"><div class="lbl">المتبقي</div><div class="val red" id="remVal">0</div></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="progBar"></div></div>
+        <div id="beneficiaryBox" style="margin-top:12px;padding-top:10px;border-top:1px solid #F3F4F6;font-size:13.5px"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" id="tabMembers" onclick="switchTab('members')">التحصيل والأعضاء</button>
+        <button class="tab" id="tabSchedule" onclick="switchTab('schedule')">جدول الأدوار</button>
+      </div>
+
+      <div id="membersSection" class="card">
+        <input type="text" id="searchInput" placeholder="ابحث باسم العضو..." oninput="renderMembers()" />
+        <div class="chips">
+          <button class="chip active" onclick="setFilter('الكل', this)">الكل</button>
+          <button class="chip" onclick="setFilter('خالص', this)">خالص</button>
+          <button class="chip" onclick="setFilter('جزئي', this)">جزئي</button>
+          <button class="chip" onclick="setFilter('متأخر', this)">متأخر</button>
+        </div>
+        <div id="membersList"></div>
+      </div>
+
+      <div id="scheduleSection" class="card hidden">
+        <div id="scheduleList"></div>
+      </div>
+
+      <button id="refreshCloudBtn" class="btn btn-outline hidden" onclick="refreshCloud()">تحديث البيانات من السحابة</button>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = 'https://dorak-app-ae1b0-default-rtdb.europe-west1.firebasedatabase.app';
+    const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+    let state = { mode: null, code: '', group: null, viewMonth: 1, filter: 'الكل' };
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtMoney(v) {
+      const n = Number(v || 0);
+      return n.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' ج.م';
+    }
+    function fmtShares(s) {
+      if (s === 0.5) return 'نصف سهم';
+      if (s === 1) return 'سهم واحد';
+      if (s === 1.5) return 'سهم ونصف';
+      if (s === 2) return 'سهمان';
+      return s + ' سهم';
+    }
+    function monthLabel(sy, sm, idx) {
+      const total = (sm - 1) + (idx - 1);
+      return MONTHS[total % 12] + ' ' + (sy + Math.floor(total / 12));
+    }
+    function base64UrlToBytes(b64) {
+      let s = b64.replace(/-/g, '+').replace(/_/g, '/');
+      while (s.length % 4) s += '=';
+      const bin = atob(s);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+    async function decodeOfflinePayload(hash) {
+      if (hash.startsWith('#snap=')) {
+        const bytes = base64UrlToBytes(hash.slice(6));
+        return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+      }
+      if (hash.startsWith('#z=')) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('المتصفح قديم ولا يدعم فك ضغط الرابط؛ افتح الرابط من Google Chrome');
+        }
+        const bytes = base64UrlToBytes(hash.slice(3));
+        const ds = new DecompressionStream('gzip');
+        const stream = new Blob([bytes]).stream().pipeThrough(ds);
+        const text = await new Response(stream).text();
+        return JSON.parse(text);
+      }
+      return null;
+    }
+    function normalizeOffline(snap) {
+      const cm = Number(snap.cm || 1);
+      return {
+        name: snap.n || 'الجمعية',
+        code: snap.c || '',
+        managerName: snap.mg || 'المدير',
+        shareAmount: Number(snap.sa || 0),
+        totalMonths: Number(snap.tm || 1),
+        currentMonth: cm,
+        startYear: Number(snap.sy || new Date().getFullYear()),
+        startMonth: Number(snap.sm || 1),
+        dueDay: Number(snap.dd || 5),
+        updatedAt: snap.u || '',
+        isSnapshot: true,
+        members: (snap.m || []).map(arr => ({
+          name: arr[0] || '',
+          shares: Number(arr[1] || 1),
+          turnMonth: arr[2] ? Number(arr[2]) : null,
+          payments: { ['m_' + cm]: { paidAmount: Number(arr[3] || 0), method: arr[4] || '' } },
+          receivedPayout: arr[5] === 1
+        }))
+      };
+    }
+
+    async function fetchCloudGroup(code) {
+      const clean = code.trim().toUpperCase();
+      document.getElementById('codeEntryCard').classList.add('hidden');
+      document.getElementById('loadingCard').classList.remove('hidden');
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/dorak_groups/${encodeURIComponent(clean)}.json`);
+        if (!res.ok) throw new Error('تعذر الاتصال بالخادم');
+        const data = await res.json();
+        if (!data) throw new Error('لا توجد جمعية بهذا الكود (' + clean + ')');
+        state.mode = 'cloud';
+        state.code = clean;
+        state.group = { ...data, members: Array.isArray(data.members) ? data.members : [], isSnapshot: false };
+        state.viewMonth = Number(data.currentMonth || 1);
+        renderAll();
+      } catch (e) {
+        document.getElementById('loadingCard').classList.add('hidden');
+        document.getElementById('codeEntryCard').classList.remove('hidden');
+        document.getElementById('entryError').textContent = e.message;
+      }
+    }
+
+    function loadByInput() {
+      const val = document.getElementById('codeInput').value.trim().toUpperCase();
+      if (!val) return;
+      fetchCloudGroup(val);
+    }
+
+    function refreshCloud() {
+      if (state.code) fetchCloudGroup(state.code);
+    }
+
+    function changeMonth(delta) {
+      if (!state.group || state.group.isSnapshot) return;
+      const next = state.viewMonth + delta;
+      if (next >= 1 && next <= state.group.totalMonths) {
+        state.viewMonth = next;
+        renderAll();
+      }
+    }
+
+    function switchTab(t) {
+      document.getElementById('tabMembers').classList.toggle('active', t === 'members');
+      document.getElementById('tabSchedule').classList.toggle('active', t === 'schedule');
+      document.getElementById('membersSection').classList.toggle('hidden', t !== 'members');
+      document.getElementById('scheduleSection').classList.toggle('hidden', t !== 'schedule');
+    }
+
+    function setFilter(f, btn) {
+      state.filter = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderMembers();
+    }
+
+    function getPaid(mem, m) {
+      const rec = mem.payments && mem.payments['m_' + m];
+      return rec ? Number(rec.paidAmount || 0) : 0;
+    }
+    function getMethod(mem, m) {
+      const rec = mem.payments && mem.payments['m_' + m];
+      return rec && rec.method ? rec.method : '';
+    }
+
+    function renderAll() {
+      const g = state.group;
+      const m = state.viewMonth;
+      document.getElementById('loadingCard').classList.add('hidden');
+      document.getElementById('codeEntryCard').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+
+      document.getElementById('hdrTitle').textContent = g.name;
+      document.getElementById('hdrSub').textContent = `المدير: ${g.managerName} • آخر تحديث: ${g.updatedAt || '-'}`;
+      document.getElementById('modeBadge').textContent = g.isSnapshot ? 'نسخة أوفلاين' : 'متابعة مباشرة';
+      document.getElementById('refreshCloudBtn').classList.toggle('hidden', g.isSnapshot);
+
+      document.getElementById('monthTitle').textContent = `الشهر ${m} من ${g.totalMonths}`;
+      document.getElementById('monthLabel').textContent = monthLabel(g.startYear, g.startMonth, m);
+      document.getElementById('prevMonthBtn').disabled = g.isSnapshot || m <= 1;
+      document.getElementById('nextMonthBtn').disabled = g.isSnapshot || m >= g.totalMonths;
+
+      const totalShares = g.members.reduce((a, b) => a + Number(b.shares || 0), 0);
+      const pool = totalShares * Number(g.shareAmount || 0);
+      const collected = g.members.reduce((a, b) => a + getPaid(b, m), 0);
+      const remaining = Math.max(0, pool - collected);
+      const pct = pool > 0 ? Math.min(100, Math.round((collected / pool) * 100)) : 0;
+
+      document.getElementById('poolVal').textContent = fmtMoney(pool);
+      document.getElementById('collVal').textContent = fmtMoney(collected);
+      document.getElementById('remVal').textContent = fmtMoney(remaining);
+      document.getElementById('pctLabel').textContent = pct + '%';
+      document.getElementById('progBar').style.width = pct + '%';
+
+      document.getElementById('dueBanner').textContent = g.isSnapshot
+        ? `لقطة تحصيل الشهر ${m} — موعد الاستحقاق الشهري: يوم ${g.dueDay || 5}`
+        : `موعد استحقاق القسط الشهري: يوم ${g.dueDay || 5} • كود الجمعية: ${g.code}`;
+
+      const bens = g.members.filter(x => Number(x.turnMonth) === m);
+      document.getElementById('beneficiaryBox').innerHTML = bens.length
+        ? `<strong>صاحب الدور هذا الشهر:</strong> ` + bens.map(b => `${esc(b.name)} (${fmtShares(b.shares)}) ${b.receivedPayout ? '— <span class="green">تم التسليم</span>' : '— <span class="orange">قيد التسليم</span>'}`).join(' + ')
+        : `<span style="color:var(--muted)">لم يُحدد صاحب دور لهذا الشهر بعد</span>`;
+
+      renderMembers();
+      renderSchedule();
+    }
+
+    function renderMembers() {
+      const g = state.group;
+      const m = state.viewMonth;
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const list = g.members.filter(mem => {
+        if (q && !String(mem.name || '').toLowerCase().includes(q)) return false;
+        const due = Number(mem.shares || 0) * Number(g.shareAmount || 0);
+        const paid = getPaid(mem, m);
+        if (state.filter === 'خالص') return paid >= due && due > 0;
+        if (state.filter === 'جزئي') return paid > 0 && paid < due;
+        if (state.filter === 'متأخر') return paid === 0;
+        return true;
+      });
+
+      const el = document.getElementById('membersList');
+      if (!list.length) {
+        el.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px">لا توجد نتائج</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(mem => {
+        const due = Number(mem.shares || 0) * Number(g.shareAmount || 0);
+        const paid = getPaid(mem, m);
+        const method = getMethod(mem, m);
+        const rem = Math.max(0, due - paid);
+        let pillClass = 'pill-late', pillText = 'متأخر', bg = '#FEE2E2', fg = '#B91C1C';
+        if (paid >= due && due > 0) { pillClass = 'pill-paid'; pillText = 'خالص'; bg = '#DCFCE7'; fg = '#15803D'; }
+        else if (paid > 0) { pillClass = 'pill-partial'; pillText = 'جزئي'; bg = '#FEF3C7'; fg = '#B45309'; }
+
+        return `
+          <div class="member-row">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar" style="background:${bg};color:${fg}">${mem.turnMonth || '؟'}</div>
+              <div>
+                <div style="font-weight:700;font-size:14.5px">${esc(mem.name)}</div>
+                <div style="font-size:12px;color:var(--muted)">
+                  ${fmtShares(mem.shares)} • المستحق: ${fmtMoney(due)}
+                  ${paid > 0 ? `<br>مدفوع: ${fmtMoney(paid)} ${method ? '(' + esc(method) + ')' : ''} ${rem > 0 ? '• متبقي: ' + fmtMoney(rem) : ''}` : ''}
+                </div>
+              </div>
+            </div>
+            <span class="pill ${pillClass}">${pillText}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSchedule() {
+      const g = state.group;
+      const rows = [];
+      for (let i = 1; i <= g.totalMonths; i++) {
+        const holders = g.members.filter(x => Number(x.turnMonth) === i);
+        const active = i === state.viewMonth;
+        rows.push(`
+          <div class="member-row" style="${active ? 'background:#F0FDF4;border-radius:10px;padding:10px' : ''}">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar" style="background:${active ? 'var(--primary)' : '#E5E7EB'};color:${active ? '#fff' : '#111'}">${i}</div>
+              <div>
+                <div style="font-weight:700">${holders.length ? holders.map(h => esc(h.name) + ' (' + fmtShares(h.shares) + ')').join(' + ') : '<span style="color:var(--muted)">دور شاغر</span>'}</div>
+                <div style="font-size:12px;color:var(--muted)">${monthLabel(g.startYear, g.startMonth, i)}</div>
+              </div>
+            </div>
+            ${holders.length ? (holders.every(h => h.receivedPayout) ? '<span class="pill pill-paid">استلم</span>' : '<span class="pill pill-partial">قريباً</span>') : ''}
+          </div>`);
+      }
+      document.getElementById('scheduleList').innerHTML = rows.join('');
+    }
+
+    (async function init() {
+      try {
+        if (location.hash.startsWith('#snap=') || location.hash.startsWith('#z=')) {
+          const snap = await decodeOfflinePayload(location.hash);
+          if (snap) {
+            state.mode = 'offline';
+            state.group = normalizeOffline(snap);
+            state.viewMonth = state.group.currentMonth;
+            renderAll();
+            return;
+          }
+        }
+        const params = new URLSearchParams(location.search);
+        const code = params.get('code');
+        if (code) {
+          await fetchCloudGroup(code);
+        }
+      } catch (e) {
+        document.getElementById('entryError').textContent = e.message;
+      }
+    })();
+  </script>
+</body>
+</html>
